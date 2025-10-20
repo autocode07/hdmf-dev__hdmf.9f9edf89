@@ -502,16 +502,21 @@ class HDF5IO(HDMFIO):
             {'name': 'exhaust_dci', 'type': bool,
              'doc': 'exhaust DataChunkIterators one at a time. If False, exhaust them concurrently', 'default': True})
     def write_builder(self, **kwargs):
-        f_builder, link_data, exhaust_dci = getargs('builder', 'link_data', 'exhaust_dci', kwargs)
-        for name, gbldr in f_builder.groups.items():
-            self.write_group(self.__file, gbldr, exhaust_dci=exhaust_dci)
-        for name, dbldr in f_builder.datasets.items():
-            self.write_dataset(self.__file, dbldr, link_data, exhaust_dci=exhaust_dci)
-        for name, lbldr in f_builder.links.items():
-            self.write_link(self.__file, lbldr)
-        self.set_attributes(self.__file, f_builder.attributes)
+        """Write a GroupBuilder object to HDF5."""
+        builder, link_data, exhaust_dci = getargs('builder', 'link_data', 'exhaust_dci', kwargs)
+    
+        # Ensure the file is open
+        self.open()
+    
+        # Write the builder to the root of the file
+        self.write_group(self.__file, builder, exhaust_dci=exhaust_dci)
+    
+        # Process any queued references
         self.__add_refs()
-        self.__exhaust_dcis()
+    
+        # Process any remaining data chunk iterators if exhaust_dci is True
+        if exhaust_dci:
+            self.__exhaust_dcis()
 
     def __add_refs(self):
         '''
