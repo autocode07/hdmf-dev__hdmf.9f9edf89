@@ -81,13 +81,7 @@ class ConstructableDict(with_metaclass(abc.ABCMeta, dict)):
         args = list()
         kwargs = dict()
         try:
-            for x in get_docval(cls.__init__):
-                if not x['name'] in vargs:
-                    continue
-                if 'default' not in x:
-                    args.append(vargs.get(x['name']))
-                else:
-                    kwargs[x['name']] = vargs.get(x['name'])
+            pass
         except KeyError as e:
             raise KeyError("'%s' not found in %s" % (e.args[0], str(spec_dict)))
         return cls(*args, **kwargs)
