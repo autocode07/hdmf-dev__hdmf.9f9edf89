@@ -280,16 +280,6 @@ class NamespaceCatalog(object):
             source = namespace.catalog.get_spec_source_file(dt)
             self.__loaded_specs.setdefault(source, list()).append(dt)
 
-    @docval({'name': 'name', 'type': str, 'doc': 'the name of this namespace'},
-            returns="the SpecNamespace with the given name", rtype=SpecNamespace)
-    def get_namespace(self, **kwargs):
-        """Get the a SpecNamespace"""
-        name = getargs('name', kwargs)
-        ret = self.__namespaces.get(name)
-        if ret is None:
-            raise KeyError("'%s' not a namespace" % name)
-        return ret
-
     @docval({'name': 'namespace', 'type': str, 'doc': 'the name of the namespace'},
             {'name': 'data_type', 'type': (str, type), 'doc': 'the data_type to get the spec for'},
             returns="the specification for writing the given object type to HDF5 ", rtype='Spec')
@@ -372,22 +362,6 @@ class NamespaceCatalog(object):
                 ret.extend(__reg_spec(self.__group_spec_cls, spec_dict))
             self.__loaded_specs[spec_source] = ret
         return ret
-
-    def __resolve_includes(self, spec_dict, catalog):
-        """
-            Pull in any attributes, datasets, or groups included
-        """
-        dt_inc = spec_dict.get(self.__group_spec_cls.inc_key())
-        dt_def = spec_dict.get(self.__group_spec_cls.def_key())
-        if dt_inc is not None and dt_def is not None:
-            parent_spec = catalog.get_spec(dt_inc)
-            if parent_spec is None:
-                msg = "Cannot resolve include spec '%s' for type '%s'" % (dt_inc, dt_def)
-                raise ValueError(msg)
-            spec_dict[self.__group_spec_cls.inc_key()] = parent_spec
-        it = chain(spec_dict.get('groups', list()), spec_dict.get('datasets', list()))
-        for subspec_dict in it:
-            self.__resolve_includes(subspec_dict, catalog)
 
     def __load_namespace(self, namespace, reader, types_key, resolve=True):
         ns_name = namespace['name']
